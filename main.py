@@ -1,5 +1,6 @@
 import tkinter as tk
 from tkinter import ttk, messagebox
+from PIL import Image, ImageTk  # You need to install pillow: pip install pillow
 
 # Import tab modules
 from modules.generator_manager import GeneratorTab
@@ -13,10 +14,22 @@ VALID_PASSWORD = "teksan123"
 def show_login():
     login = tk.Tk()
     login.title("Teksan App - Login")
-    login.geometry("300x150")
+    login.geometry("350x300")  # Increased height for image
 
-    tk.Label(login, text="Enter Password:").pack(pady=10)
-    password_entry = tk.Entry(login, show="*")
+    # --- Company Logo ---
+    try:
+        image = Image.open("image.jpg")  # Replace with your image filename
+        image = image.resize((200, 100))  # Resize as needed
+        logo = ImageTk.PhotoImage(image)
+        logo_label = tk.Label(login, image=logo)
+        logo_label.image = logo  # Keep reference to avoid garbage collection
+        logo_label.pack(pady=10)
+    except Exception as e:
+        print("Error loading image:", e)
+
+    # --- Password Entry ---
+    tk.Label(login, text="Enter Password:", font=("Arial", 12)).pack(pady=10)
+    password_entry = tk.Entry(login, show="*", font=("Arial", 12))
     password_entry.pack()
 
     def check_password():
@@ -26,7 +39,7 @@ def show_login():
         else:
             messagebox.showerror("Access Denied", "Incorrect password")
 
-    tk.Button(login, text="Login", command=check_password).pack(pady=10)
+    tk.Button(login, text="Login", command=check_password).pack(pady=15)
     login.mainloop()
 
 # --- Main Dashboard Window ---
@@ -53,3 +66,4 @@ def show_dashboard():
 # Start the app
 if __name__ == "__main__":
     show_login()
+

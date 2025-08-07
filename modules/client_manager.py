@@ -11,6 +11,16 @@ class ClientTab:
         self.frame = ttk.Frame(master)
         tk.Label(self.frame, text="Client Management", font=("Arial", 14)).pack(pady=10)
 
+        # ---- Search Bar ----
+        search_frame = tk.Frame(self.frame)
+        search_frame.pack(pady=5)
+
+        tk.Label(search_frame, text="Search:").pack(side="left")
+        self.search_entry = tk.Entry(search_frame)
+        self.search_entry.pack(side="left", padx=5)
+        tk.Button(search_frame, text="Search", command=self.search_clients).pack(side="left")
+        tk.Button(search_frame, text="Clear", command=self.load_clients).pack(side="left", padx=5)
+
         # ---- Form ----
         form_frame = tk.Frame(self.frame)
         form_frame.pack()
@@ -56,6 +66,7 @@ class ClientTab:
         self.conn.commit()
 
     def load_clients(self):
+        self.tree.delete(*self.tree.get_children())
         for row in self.cursor.execute("SELECT * FROM clients"):
             self.tree.insert("", "end", values=row)
 
@@ -65,7 +76,8 @@ class ClientTab:
         if not name or not contact:
             messagebox.showwarning("Missing Info", "Please fill all fields.")
             return
-        self.cursor.execute("INSERT INTO clients (company, contact, status) VALUES (?, ?, ?)", (name, contact, "Pending"))
+        self.cursor.execute("INSERT INTO clients (company, contact, status) VALUES (?, ?, ?)",
+                            (name, contact, "Pending"))
         self.conn.commit()
         self.tree.insert("", "end", values=(self.cursor.lastrowid, name, contact, "Pending"))
         self.name_entry.delete(0, tk.END)
@@ -110,7 +122,8 @@ class ClientTab:
         def update():
             new_company = self.name_entry.get()
             new_contact = self.contact_entry.get()
-            self.cursor.execute("UPDATE clients SET company=?, contact=? WHERE id=?", (new_company, new_contact, client_id))
+            self.cursor.execute("UPDATE clients SET company=?, contact=? WHERE id=?",
+                                (new_company, new_contact, client_id))
             self.conn.commit()
             self.tree.item(item, values=(client_id, new_company, new_contact, status))
             self.name_entry.delete(0, tk.END)
@@ -120,4 +133,20 @@ class ClientTab:
         update_btn = tk.Button(self.frame, text="Update Client", command=update)
         update_btn.pack(pady=5)
 
+    def search_clients(self):
+        keyword = self.search_entry.get().strip()
+
+        if not keyword:
+            messagebox.showinfo("Search", "Please enter a keyword to search.")
+            return
+
+        self.tree.delete(*self.tree.get_children())
+
+        self.cursor.execute("""
+            SELECT * FROM clients
+            WHERE company LIKE ? OR contact LIKE ? OR status LIKE ?
+        """, (f"%{keyword}%", f"%{keyword}%", f"%{keyword}%"))
+
+        for row in self.cursor.fetchall():
+            self.tree.insert("", "end", values=row)
 
